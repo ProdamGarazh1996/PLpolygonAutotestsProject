@@ -1,0 +1,7 @@
+pytest==9.2.0
+pytest-playwright==0.10.0
+pytest-base-url==2.1.0
+playwright==1.66.0
+requests==2.34.2
+python-dotenv==1.2.4
+allure-pytest==2.16.2

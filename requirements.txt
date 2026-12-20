@@ -5,3 +5,4 @@ playwright==1.66.0
 requests==2.34.2
 python-dotenv==1.2.4
 allure-pytest==2.16.2
+psycopg[binary]==3.3.10

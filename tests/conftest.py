@@ -1,13 +1,21 @@
-from typing import Generator
+import os
+from typing import Generator, Optional
 
 import allure
 import pytest
-import requests
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, expect
 
+from client.auth_client import AuthClient
+from client.house_client import HouseClient
+from client.user_client import UserClient
 from config import settings
+from data.test_data import Houses, Users
+from db.db_client import DbClient
+from models.models import House, User
+from steps.api_steps import ApiSteps
 
+os.environ.setdefault("PW_TEST_SCREENSHOT_NO_FONTS_READY", "1")
 expect.set_options(timeout=settings.EXPECT_TIMEOUT_MS)
 
 
@@ -55,8 +63,73 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo):
 
 
 @pytest.fixture(scope="session")
-def api_session() -> Generator[requests.Session, None, None]:
-    session = requests.Session()
-    session.headers.update({"Accept": "application/json"})
-    yield session
-    session.close()
+def api_url() -> str:
+    if not settings.API_URL:
+        pytest.fail("Не задан API_URL: укажите в .env адрес REST API стенда", pytrace=False)
+    return settings.API_URL
+
+
+@pytest.fixture(scope="session")
+def api_token(api_url: str) -> Optional[str]:
+    if not (settings.USER_LOGIN and settings.USER_PASSWORD):
+        return None
+    client = AuthClient(api_url, timeout=settings.API_TIMEOUT_S)
+    try:
+        with allure.step("Авторизоваться в API"):
+            return client.login(settings.USER_LOGIN, settings.USER_PASSWORD)
+    finally:
+        client.close()
+
+
+@pytest.fixture(scope="session")
+def house_client(api_url: str, api_token: Optional[str]) -> Generator[HouseClient, None, None]:
+    client = HouseClient(api_url, timeout=settings.API_TIMEOUT_S, token=api_token)
+    yield client
+    client.close()
+
+
+@pytest.fixture(scope="session")
+def user_client(api_url: str, api_token: Optional[str]) -> Generator[UserClient, None, None]:
+    client = UserClient(api_url, timeout=settings.API_TIMEOUT_S, token=api_token)
+    yield client
+    client.close()
+
+
+@pytest.fixture(scope="session")
+def db_client() -> Generator[DbClient, None, None]:
+    required = {
+        "DB_HOST": settings.DB_HOST,
+        "DB_NAME": settings.DB_NAME,
+        "DB_USER": settings.DB_USER,
+        "DB_PASSWORD": settings.DB_PASSWORD,
+    }
+    missing = [name for name, value in required.items() if not value]
+    if missing:
+        pytest.fail(f"Не заданы настройки базы данных: {', '.join(missing)}", pytrace=False)
+    client = DbClient(
+        host=settings.DB_HOST,
+        port=settings.DB_PORT,
+        dbname=settings.DB_NAME,
+        user=settings.DB_USER,
+        password=settings.DB_PASSWORD,
+    )
+    yield client
+    client.close()
+
+
+@pytest.fixture
+def created_house(request: pytest.FixtureRequest, house_client: HouseClient) -> House:
+    house = getattr(request, "param", Houses.DEFAULT_HOUSE)
+    return ApiSteps.create_house(house_client, house)
+
+
+@pytest.fixture
+def created_user(request: pytest.FixtureRequest, user_client: UserClient) -> User:
+    user = getattr(request, "param", Users.default_user)
+    return ApiSteps.create_user(user_client, user)
+
+
+@pytest.fixture
+def settled_user(house_client: HouseClient, created_house: House, created_user: User) -> User:
+    ApiSteps.settle_user(house_client, created_house.id, created_user.id)
+    return created_user

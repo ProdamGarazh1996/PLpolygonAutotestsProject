@@ -7,7 +7,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT_DIR / ".env")
 
 BASE_URL = os.getenv("BASE_URL", "https://google.com")
-API_URL = os.getenv("API_URL", f"{BASE_URL.rstrip('/')}/api")
+API_URL = os.getenv("API_URL", "")
 
 USER_LOGIN = os.getenv("USER_LOGIN", "")
 USER_PASSWORD = os.getenv("USER_PASSWORD", "")

@@ -6,6 +6,7 @@ from config import settings
 from data.test_data import Houses
 from db.db_client import DbClient
 from models.models import House, User
+from steps.cleanup_steps import DataCleaner
 from steps.db_steps import DbSteps
 from steps.houses_steps import HouseSteps
 from steps.login_steps import LoginSteps
@@ -27,10 +28,13 @@ class TestHouses:
     @allure.title("Создание дома через UI и проверка в базе данных: {house}")
     @allure.severity(allure.severity_level.CRITICAL)
     @pytest.mark.parametrize("house", HOUSES)
-    def test_create_house_and_check_in_db(self, page: Page, db_client: DbClient, house: House):
+    def test_create_house_and_check_in_db(
+        self, page: Page, db_client: DbClient, data_cleaner: DataCleaner, house: House
+    ):
         LoginSteps.login(page, settings.USER_LOGIN, settings.USER_PASSWORD)
         create_house_page = HouseSteps.go_to_house_creation_page_after_authorization(page)
         created_house = HouseSteps.create_house(create_house_page, house)
+        data_cleaner.add_house(created_house.id)
         DbSteps.check_house_in_db(db_client, created_house)
 
     @allure.story("Поиск дома по ID")

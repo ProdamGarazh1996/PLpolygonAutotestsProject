@@ -14,6 +14,7 @@ from data.test_data import Houses, Users
 from db.db_client import DbClient
 from models.models import House, User
 from steps.api_steps import ApiSteps
+from steps.cleanup_steps import DataCleaner
 
 os.environ.setdefault("PW_TEST_SCREENSHOT_NO_FONTS_READY", "1")
 expect.set_options(timeout=settings.EXPECT_TIMEOUT_MS)
@@ -118,15 +119,26 @@ def db_client() -> Generator[DbClient, None, None]:
 
 
 @pytest.fixture
-def created_house(request: pytest.FixtureRequest, house_client: HouseClient) -> House:
-    house = getattr(request, "param", Houses.DEFAULT_HOUSE)
-    return ApiSteps.create_house(house_client, house)
+def data_cleaner(house_client: HouseClient, user_client: UserClient) -> Generator[DataCleaner, None, None]:
+    cleaner = DataCleaner(house_client, user_client)
+    yield cleaner
+    cleaner.delete_all()
 
 
 @pytest.fixture
-def created_user(request: pytest.FixtureRequest, user_client: UserClient) -> User:
+def created_house(request: pytest.FixtureRequest, house_client: HouseClient, data_cleaner: DataCleaner) -> House:
+    house = getattr(request, "param", Houses.DEFAULT_HOUSE)
+    created = ApiSteps.create_house(house_client, house)
+    data_cleaner.add_house(created.id)
+    return created
+
+
+@pytest.fixture
+def created_user(request: pytest.FixtureRequest, user_client: UserClient, data_cleaner: DataCleaner) -> User:
     user = getattr(request, "param", Users.default_user)
-    return ApiSteps.create_user(user_client, user)
+    created = ApiSteps.create_user(user_client, user)
+    data_cleaner.add_user(created.id)
+    return created
 
 
 @pytest.fixture

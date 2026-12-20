@@ -26,3 +26,6 @@ class UserClient(BaseClient):
             "money": money,
         }
         return self.request("POST", "/user", json=payload)
+
+    def delete_user(self, user_id: int) -> requests.Response:
+        return self.request("DELETE", f"/user/{user_id}")

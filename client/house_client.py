@@ -30,6 +30,9 @@ class HouseClient(BaseClient):
         }
         return self.request("POST", "/house", json=payload)
 
+    def delete_house(self, house_id: int) -> requests.Response:
+        return self.request("DELETE", f"/house/{house_id}")
+
     def settle_user(self, house_id: int, user_id: int) -> requests.Response:
         return self.request("POST", f"/house/{house_id}/settle/{user_id}")
 

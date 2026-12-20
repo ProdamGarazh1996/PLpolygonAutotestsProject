@@ -43,3 +43,13 @@ class ApiSteps:
     @allure.step("Заселить пользователя {user_id} в дом {house_id} через API")
     def settle_user(house_client: HouseClient, house_id: int, user_id: int) -> None:
         house_client.settle_user(house_id, user_id)
+
+    @staticmethod
+    @allure.step("Удалить пользователя {user_id} через API")
+    def delete_user(user_client: UserClient, user_id: int) -> None:
+        user_client.delete_user(user_id)
+
+    @staticmethod
+    @allure.step("Удалить дом {house_id} через API")
+    def delete_house(house_client: HouseClient, house_id: int) -> None:
+        house_client.delete_house(house_id)

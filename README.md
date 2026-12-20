@@ -15,19 +15,31 @@
 ## Структура проекта
 
 ```text
+├── client/
+│   ├── base_client.py           # Базовый HTTP-клиент: запросы, логирование, вложения в Allure
+│   ├── auth_client.py           # Авторизация в API (POST /login)
+│   ├── house_client.py          # Методы API для домов: создание, чтение, заселение, выселение
+│   └── user_client.py           # Методы API для пользователей
 ├── config/
 │   └── settings.py              # Настройки: URL, учётные данные, БД, браузер, таймауты
 ├── data/
-│   └── test_data.py             # Тестовые данные
+│   └── test_data.py             # Тестовые данные: дома и пользователи
+├── db/
+│   └── db_client.py             # Клиент PostgreSQL для проверок в базе данных
 ├── models/
-│   └── models.py                # Модели данных (например, для проверки ответов API)
-├── pages/                       # Реализация паттерна Page Object Model (описание страниц и элементов)
-├── steps/                       # Переиспользуемые шаги сценариев
+│   └── models.py                # Модели данных: дом, парковочные места, пользователь
+├── pages/                       # Page Object: вход (LoginPage), Swagger, создание, поиск и список домов, заселение
+├── steps/                       # Шаги сценариев для UI, API и БД (используются в тестах)
 ├── tests/
-│   ├── api/                     # API-тесты (проверка эндпоинтов, статус-кодов и схем ответов)
-│   ├── ui/                      # UI-тесты (сквозные пользовательские сценарии)
-│   │   └── test_open_browser.py # Пример теста: открытие главной страницы
-│   └── conftest.py              # Фикстуры Pytest: настройка браузера, API-сессия, скриншоты в Allure
+│   ├── api/                     # API-тесты
+│   ├── ui/
+│   │   ├── test_houses.py       # UI-тесты домов
+│   │   ├── test_open_browser.py # Проверка открытия стенда
+│   │   └── test_swagger.py      # UI-тесты Swagger Dev и Master MVC
+│   └── conftest.py              # Фикстуры: браузер, API-клиенты, БД, предусловия, скриншоты в Allure
+├── utils/
+│   ├── formatters.py            # Форматирование чисел так, как их показывает интерфейс
+│   └── secrets.py               # Скрытие паролей и токенов во вложениях Allure
 ├── .env                         # Локальные настройки и учётные данные (не коммитится)
 ├── .env.example                 # Шаблон файла .env
 ├── Jenkinsfile                  # Пайплайн для запуска в Jenkins
@@ -109,9 +121,9 @@
 
 | Переменная | Назначение | По умолчанию |
 |---|---|---|
-| `BASE_URL` | Адрес веб-интерфейса | `https://google.com` |
-| `API_URL` | Адрес API | `BASE_URL/api` |
-| `USER_LOGIN`, `USER_PASSWORD` | Тестовый пользователь веб-интерфейса | — |
+| `BASE_URL` | Адрес веб-интерфейса | — |
+| `API_URL` | Адрес REST API (тот же, что в Swagger), нужен для предусловий тестов | — |
+| `USER_LOGIN`, `USER_PASSWORD` | Пользователь для входа в веб-интерфейс и авторизации в API | — |
 | `DB_HOST`, `DB_PORT`, `DB_NAME` | База данных PostgreSQL | — |
 | `DB_USER`, `DB_PASSWORD` | Пользователь БД (только SELECT) | — |
 | `BROWSER` | Браузер: `chromium`, `firefox` или `webkit` | `chromium` |
@@ -126,6 +138,20 @@
 2. переменная окружения или параметр команды `make` (`make ui BROWSER=firefox`);
 3. значение из файла `.env`;
 4. значение по умолчанию из `config/settings.py`.
+
+## Автотесты
+
+Тесты домов лежат в `tests/ui/test_houses.py`, тесты Swagger — в `tests/ui/test_swagger.py`. Каждый тест домов начинается с явного шага входа `LoginSteps.login`, который вызывает `LoginPage.login`. Дома и пользователи для предусловий создаются через REST API, проверки идут через интерфейс и базу данных.
+
+| Тест | Что проверяет |
+|---|---|
+| `test_create_house_and_check_in_db` | Создание дома на странице `/#/create/house` и запись дома и парковочных мест в БД (параметризован: 3 дома) |
+| `test_find_house_by_id` | Поиск дома, созданного через API, на странице `/#/read/house` (параметризован: 3 дома) |
+| `test_settle_user` | Заселение пользователя на странице `/#/update/houseAndUser` (SETTLE) и его появление в списке жильцов дома |
+| `test_evict_user` | Выселение пользователя (EVICT) и его отсутствие в списке жильцов дома |
+| `test_created_house_in_all_houses` | Дом, созданный через API, есть на странице всех домов `/#/read/houses` |
+| `test_open_swagger_ui_dev` | Swagger Dev MVC открывается из меню, запрос `GET /user/{userId}` возвращает данные пользователя 12 |
+| `test_open_swagger_master_mvc` | То же для Swagger-master MVC в новой вкладке |
 
 ## Запуск тестов
 
@@ -192,6 +218,7 @@ make report
 | `BROWSER` | Браузер: `chromium`, `firefox`, `webkit` |
 | `HEADLESS` | Запуск без окна браузера |
 | `BASE_URL` | Адрес веб-интерфейса |
+| `API_URL` | Адрес REST API |
 
 Файл `.env` в репозиторий не попадает, поэтому логины и пароли передаются как секреты Jenkins. Нужно создать две учётные записи типа *Username with password*:
 

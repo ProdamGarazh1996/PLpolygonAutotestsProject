@@ -5,7 +5,8 @@ pipeline {
         choice(name: 'SUITE', choices: ['test', 'ui', 'api', 'smoke', 'regression'], description: 'Набор тестов')
         choice(name: 'BROWSER', choices: ['chromium', 'firefox', 'webkit'], description: 'Браузер')
         booleanParam(name: 'HEADLESS', defaultValue: true, description: 'Запуск без окна браузера')
-        string(name: 'BASE_URL', defaultValue: 'https://google.com', description: 'Адрес веб-интерфейса')
+        string(name: 'BASE_URL', defaultValue: 'http://82.142.167.37:4881', description: 'Адрес веб-интерфейса')
+        string(name: 'API_URL', defaultValue: 'http://82.142.167.37:4879', description: 'Адрес REST API')
     }
 
     environment {

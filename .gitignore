@@ -1,17 +1,13 @@
-# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
 
-# C extensions
 *.so
 
-# Test artifacts (Allure, Playwright screenshots/traces/videos)
 allure-results/
 allure-report/
 test-results/
 
-# Distribution / packaging
 node_modules/
 bin/
 build/
@@ -32,11 +28,9 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# Installer logs
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Unit test / coverage reports
 htmlcov/
 .tox/
 .nox/
@@ -51,7 +45,6 @@ coverage.xml
 .pytest_cache/
 cover/
 
-# Virtual Environments
 .env
 .venv
 env/
@@ -60,13 +53,11 @@ ENV/
 env.bak/
 venv.bak/
 
-# IDEs and Editors
 .idea/
 .vscode/
 *.swp
 *.swo
 
-# OS specific
 .DS_Store
 .DS_Store?
 Thumbs.db

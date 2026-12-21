@@ -1,15 +1,6 @@
 from models.models import House, ParkingGroup, User
 
-USER_ID = 12
-
-EXPECTED_USER_12 = {
-    "id": USER_ID,
-    "firstName": "Nike",
-    "secondName": "Adidas",
-    "age": 50,
-    "sex": "MALE",
-    "money": 9906061.00,
-}
+USER_ID = 3
 
 
 class Houses:

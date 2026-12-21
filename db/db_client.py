@@ -79,5 +79,18 @@ class DbClient:
             f"Получить пользователя {person_id} из таблицы person",
         )
 
+    def get_user_cars(self, user_id: int) -> list[dict[str, Any]]:
+        return self.fetch_all(
+            """
+            SELECT car.id, engine_type.type_name AS "engineType", car.mark, car.model, car.price
+            FROM car
+            LEFT JOIN engine_type ON engine_type.id = car.engine_type_id
+            WHERE car.person_id = %s
+            ORDER BY car.id
+            """,
+            (user_id,),
+            f"Получить автомобили пользователя {user_id} из БД",
+        )
+
     def close(self) -> None:
         self.connection.close()

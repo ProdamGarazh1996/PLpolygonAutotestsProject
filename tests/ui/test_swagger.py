@@ -1,23 +1,31 @@
 import json
+from decimal import Decimal
 
 import allure
 import pytest
 from playwright.sync_api import Page, expect
 
 from config import settings
-from data.test_data import EXPECTED_USER_12, USER_ID
+from data.test_data import USER_ID
+from db.db_client import DbClient
 from pages.login_page import LoginPage
 from pages.swagger_page import SwaggerPage
+from steps.db_steps import DbSteps
 
 
 @pytest.mark.smoke
-@allure.title("Открытие Swagger UI (dev)")
-def test_open_swagger_ui_dev(page: Page) -> None:
+@pytest.mark.parametrize("version", ["dev", "master"])
+@allure.title("Проверка пользователя в Swagger ({version}) по данным БД")
+def test_swagger_user(page: Page, db_client: DbClient, version: str) -> None:
     LoginPage(page).login(settings.USER_LOGIN, settings.USER_PASSWORD)
 
     swagger = SwaggerPage(page)
-    swagger.open_from_menu()
-    swagger.expect_loaded()
+    if version == "master":
+        swagger = swagger.open_master_from_menu()
+        swagger.expect_master_loaded()
+    else:
+        swagger.open_from_menu()
+        swagger.expect_loaded()
 
     swagger.user_summary.click()
     swagger.try_user.click()
@@ -26,23 +34,5 @@ def test_open_swagger_ui_dev(page: Page) -> None:
 
     expect(swagger.response_code).to_have_text("200")
     expect(swagger.response_body).to_be_visible()
-    assert json.loads(swagger.response_body.inner_text()) == EXPECTED_USER_12
-
-
-@pytest.mark.smoke
-@allure.title("Открытие Swagger-master MVC")
-def test_open_swagger_master_mvc (page: Page) -> None:
-    LoginPage(page).login(settings.USER_LOGIN, settings.USER_PASSWORD)
-
-    swagger = SwaggerPage(page)
-    master = swagger.open_master_from_menu()
-    master.expect_master_loaded()
-
-    master.user_summary.click()
-    master.try_user.click()
-    master.user_id.fill(str(USER_ID))
-    master.execute_user.click()
-
-    expect(master.response_code).to_have_text("200")
-    expect(master.response_body).to_be_visible()
-    assert json.loads(master.response_body.inner_text()) == EXPECTED_USER_12
+    response = json.loads(swagger.response_body.inner_text(), parse_float=Decimal)
+    DbSteps.check_user_in_db(db_client, USER_ID, response)

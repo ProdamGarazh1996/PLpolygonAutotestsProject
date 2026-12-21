@@ -8,6 +8,9 @@ class UserClient(BaseClient):
     def get_user(self, user_id: int) -> requests.Response:
         return self.request("GET", f"/user/{user_id}")
 
+    def get_user_cars(self, user_id: int) -> requests.Response:
+        return self.request("GET", f"/user/{user_id}/cars")
+
     def create_user(
         self,
         first_name: str,

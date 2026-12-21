@@ -9,6 +9,20 @@ from models.models import House
 class DbSteps:
 
     @staticmethod
+    @allure.step("Сверить ответ API с данными пользователя {user_id} в БД")
+    def check_user_in_db(db_client: DbClient, user_id: int, response: dict) -> None:
+        person = db_client.get_person(user_id)
+        assert person is not None, f"Пользователь с ID {user_id} не найден в таблице person"
+        assert response == {
+            "id": person["id"],
+            "firstName": person["first_name"],
+            "secondName": person["second_name"],
+            "age": person["age"],
+            "sex": {True: "MALE", False: "FEMALE"}[person["sex"]],
+            "money": person["money"],
+        }
+
+    @staticmethod
     @allure.step("Проверить дом в базе данных: {house}")
     def check_house_in_db(db_client: DbClient, house: House) -> None:
         house_row = db_client.get_house(house.id)

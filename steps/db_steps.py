@@ -23,6 +23,20 @@ class DbSteps:
         }
 
     @staticmethod
+    @allure.step("Сверить автомобили пользователя {user_id} с БД")
+    def check_user_cars_in_db(db_client: DbClient, user_id: int, response: object) -> None:
+        expected_cars = db_client.get_user_cars(user_id)
+        assert expected_cars, f"У пользователя {user_id} в БД нет автомобилей"
+
+        assert isinstance(response, list), (
+            f"Ожидался список автомобилей, получен {type(response).__name__}"
+        )
+        actual_cars = sorted(response, key=lambda car: car["id"])
+        assert actual_cars == expected_cars, (
+            f"Список автомобилей пользователя {user_id} в API отличается от списка в БД"
+        )
+
+    @staticmethod
     @allure.step("Проверить дом в базе данных: {house}")
     def check_house_in_db(db_client: DbClient, house: House) -> None:
         house_row = db_client.get_house(house.id)

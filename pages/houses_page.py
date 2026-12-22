@@ -44,9 +44,6 @@ class CreateHousePage(BasePage):
     def fill_cold_and_not_covered(self, count: int | str) -> None:
         self.cold_and_not_covered.fill(str(count))
 
-    def open_master_from_menu(self) -> "CreateHousePage":
-        return CreateHousePage(self.open_in_new_tab(self.master_link))
-
     @allure.step("Нажать «PUSH TO API» и получить ID созданного дома")
     def push_and_get_created_house_id(self) -> int:
         response = self.click_push_to_api_and_wait_response("/house")

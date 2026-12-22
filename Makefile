@@ -43,4 +43,4 @@ report:
 	allure serve allure-results
 
 clean:
-	$(PYTHON) -c "import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ('allure-results', 'test-results', '.pytest_cache')]"
+	$(PYTHON) -c "import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ('allure-results', 'test-results', '.pytest_cache', 'logs')]"

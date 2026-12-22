@@ -5,6 +5,10 @@ import allure
 import psycopg
 from psycopg.rows import dict_row
 
+from config.logger import get_logger, shorten
+
+logger = get_logger("db")
+
 
 class DbClient:
     def __init__(
@@ -16,16 +20,21 @@ class DbClient:
         password: str,
         connect_timeout: int = 10,
     ):
-        self.connection = psycopg.connect(
-            host=host,
-            port=port,
-            dbname=dbname,
-            user=user,
-            password=password,
-            connect_timeout=connect_timeout,
-            autocommit=True,
-            row_factory=dict_row,
-        )
+        logger.info("Подключение к БД %s:%s/%s под пользователем %s", host, port, dbname, user)
+        try:
+            self.connection = psycopg.connect(
+                host=host,
+                port=port,
+                dbname=dbname,
+                user=user,
+                password=password,
+                connect_timeout=connect_timeout,
+                autocommit=True,
+                row_factory=dict_row,
+            )
+        except psycopg.Error as error:
+            logger.exception("Не удалось подключиться к БД: %s", error)
+            raise
 
     def fetch_all(
         self,
@@ -39,9 +48,15 @@ class DbClient:
                 name="SQL",
                 attachment_type=allure.attachment_type.TEXT,
             )
-            with self.connection.cursor() as cursor:
-                cursor.execute(query, params)
-                rows = cursor.fetchall()
+            logger.debug("SQL: %s | параметры: %s", " ".join(query.split()), list(params or []))
+            try:
+                with self.connection.cursor() as cursor:
+                    cursor.execute(query, params)
+                    rows = cursor.fetchall()
+            except psycopg.Error as error:
+                logger.exception("Ошибка выполнения SQL-запроса «%s»: %s", title, error)
+                raise
+            logger.debug("Результат: строк %s: %s", len(rows), shorten(json.dumps(rows, ensure_ascii=False, default=str)))
             allure.attach(
                 json.dumps(rows, ensure_ascii=False, indent=2, default=str),
                 name=f"Результат: строк {len(rows)}",
@@ -77,6 +92,13 @@ class DbClient:
             "SELECT id, first_name, second_name, age, sex, money, house_id FROM person WHERE id = %s",
             (person_id,),
             f"Получить пользователя {person_id} из таблицы person",
+        )
+
+    def get_house_lodgers(self, house_id: int) -> list[dict[str, Any]]:
+        return self.fetch_all(
+            "SELECT id, first_name, second_name, age, sex, money FROM person WHERE house_id = %s ORDER BY id",
+            (house_id,),
+            f"Получить жильцов дома {house_id} из таблицы person",
         )
 
     def get_user_cars(self, user_id: int) -> list[dict[str, Any]]:

@@ -21,6 +21,7 @@ HOUSES = [
 
 @allure.epic("PFLB Test-API")
 @allure.feature("Дома")
+@pytest.mark.ui
 @pytest.mark.regression
 class TestHouses:
 

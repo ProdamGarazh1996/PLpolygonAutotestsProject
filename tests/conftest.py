@@ -2,6 +2,7 @@ import os
 from typing import Generator, Optional
 
 import allure
+import allure_commons
 import pytest
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, expect
@@ -10,14 +11,20 @@ from client.auth_client import AuthClient
 from client.house_client import HouseClient
 from client.user_client import UserClient
 from config import settings
+from config.logger import get_logger, setup_logging
 from data.test_data import Houses, Users
 from db.db_client import DbClient
 from models.models import House, User
 from steps.api_steps import ApiSteps
 from steps.cleanup_steps import DataCleaner
+from utils.allure_step_logger import AllureStepLogger
 
 os.environ.setdefault("PW_TEST_SCREENSHOT_NO_FONTS_READY", "1")
 expect.set_options(timeout=settings.EXPECT_TIMEOUT_MS)
+
+logger = get_logger("tests")
+step_logger = AllureStepLogger()
+STEP_LOGGER_NAME = "autotests_step_logger"
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -25,6 +32,25 @@ def pytest_configure(config: pytest.Config) -> None:
         config.option.browser = [settings.BROWSER]
     if not settings.HEADLESS:
         config.option.headed = True
+
+    setup_logging()
+    if allure_commons.plugin_manager.get_plugin(STEP_LOGGER_NAME) is None:
+        allure_commons.plugin_manager.register(step_logger, name=STEP_LOGGER_NAME)
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    if allure_commons.plugin_manager.get_plugin(STEP_LOGGER_NAME) is not None:
+        allure_commons.plugin_manager.unregister(name=STEP_LOGGER_NAME)
+
+
+def pytest_runtest_logstart(nodeid: str, location: tuple) -> None:
+    step_logger.reset()
+    logger.info("========== Старт теста: %s", nodeid)
+
+
+def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+    if report.when == "call" or (report.when == "setup" and not report.passed):
+        logger.info("========== Результат теста %s: %s", report.nodeid, report.outcome.upper())
 
 
 @pytest.fixture(scope="session")

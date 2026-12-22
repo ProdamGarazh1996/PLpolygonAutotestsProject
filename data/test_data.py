@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 from models.models import House, ParkingGroup, User
 
 USER_ID = 3
@@ -36,3 +38,17 @@ class Houses:
 
 class Users:
     default_user = User(first_name="Дефолт", last_name="Дефолтов", age=21, sex="MALE", money=1000000.0)
+
+
+class HouseUpdate:
+    floors = 5
+    price = 333333.33
+
+
+class HouseApiStatus:
+    GET = HTTPStatus.OK
+    CREATE = HTTPStatus.CREATED
+    UPDATE = HTTPStatus.ACCEPTED
+    DELETE = HTTPStatus.NO_CONTENT
+    GET_DELETED = HTTPStatus.NO_CONTENT
+    SETTLE = HTTPStatus.OK
